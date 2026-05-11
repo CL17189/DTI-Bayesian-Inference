@@ -1,0 +1,16 @@
+\section{Introduction}
+Magnetic resonance imaging (MRI) is an important medical tool for studying and evaluating tissue composition. To levy the method, it must be supplimented by appropriate mathematical analysis and modeling. Such a model can be a diffusion tensor model, which estimates water diffusion within the tissue \citep{project_instructions}. In this paper, multiple inference techniques are used to estimate a diffusion tensor based on MRI data. The aim is to comparativly evaluate the methods by how well they are able to fit a model to true data. 
+
+The analysis uses data from the Stanford HARDI diffusion MRI dataset. To reduce the computational burden, only a single voxel of the data was used. From the voxel, a point estimate of the baseline signal $S_0$, the eigenvalues $\mathbf{\lambda}=\{\lambda_1, \lambda_2, \lambda_3\}$ and the corresponding eigenvectors $\mathbf{V}$ were generated using a fitted diffusion tensor model (DTI). Using this estimate, mutliple inference methods were used to fit a Bayesian model with the goal of estimating a posterior $p(z|y)$ describing the true distribution of the diffusion signal. The first step was to implement a prior-class. The class was implemented in Python and contained two methods. The first was used to draw random samples of $S_0$, $\mathbf{\lambda}$ and $\mathbf{V}$ from their respective distributions, and the second to return the logarithm of the probability density functions. Secondly, a likelihood-class was created, which evaluated and returned the log-likelihood of the probability density function for the likelihood $p(y|z)$.
+ 
+The Bayesian model of the latent variables $z=\{S_0, \mathbf{\lambda} \mathbf{V}\}$, was made by placing individual distributions on each variable. The full distribution is given by equation \ref{eq:Bayesian_model}, where $S_0 \sim \Gamma(\alpha_S, \theta_S)$, $\lambda_i \sim \Gamma(\alpha_\lambda, \theta_\lambda)$ and $\mathbf{V} \sim \mathrm{Uniform}(SO(3))$. In the following sections, different inference methods are used to estimate the distributions of latent variables in $z$. 
+%These classes essentially computes the prior knowledge about the latent variables $z=\{S_0, \mathbf{\lambda}, \mathbf{V}\}$. Each component is modeled independently as,
+\begin{equation}
+    p(z) = p(S_0)p(\lambda_1)p(\lambda_2)p(\lambda_3)p(\mathbf{V})
+    \label{eq:Bayesian_model}
+\end{equation}
+
+
+
+
+

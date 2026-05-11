@@ -1,0 +1,48 @@
+\section{Variational Inference}
+\subsection{Methodology}
+Variational inference aims to approximate the posterior distribution by presuming it factorizes to some tractable distributions \citep{sjölund_VI}. In this paper we assume a gamma and Wishart factorization. The distributions are reparametrized to ensure that they remain well behaved. Firstly, $D$ is factorized using Cholesky factorization. By exponentiating the trace of the resultant $L$, $D$ is ensured to be positive-definite. Similarly, the parameters $\alpha$, $\beta$ and $v$ are kept positive by placing theta in the exponent. The new parameters are contained within the vector $\bar{\theta}$.
+\[
+\begin{array}{ccc}
+\begin{aligned}
+&q(z) = q(S_0) q(D) \\
+&q(S_0) = \Gamma(\alpha, \beta) \\
+&q(D) = \mathcal{W}(D, v)
+\end{aligned}
+&
+\quad\quad
+\begin{aligned}
+\alpha &= e^{\theta_1} \\
+\beta  &= e^{\theta_2} \\
+v      &= e^{\theta_9} + 2
+\end{aligned}
+&
+\quad\quad
+L =
+\begin{pmatrix}
+e^{\theta_3}&0&0\\
+\theta_4&e^{\theta_5}&0\\
+\theta_6&\theta_7&e^{\theta_8}
+\end{pmatrix}
+\end{array}
+\]
+Gradient descent with REINFORCE leave-one-out (RLOO) is used to fit the parameters to the data. The descent is defined by maximizing the difference to the true posterior, equivalent to maximizing \textit{the evidence lower bound} (ELBO). According to \cite{project_instructions}, the corresponding estimator for the REINFORCE algorithm is 
+\begin{equation}\label{eq:RLOO}
+\nabla_\theta \mathbb{E}_{q_\theta}[f(z)]
+\approx \frac{1}{K} \sum_{k=1}^{K}
+\left( f(z_k) - \frac{1}{K-1} \sum_{ j\neq k}^{K} f(z_j) \right)
+\nabla_\theta \log q_\theta(z_k),
+\end{equation}
+
+\subsection{Implementation \& Results}
+\label{VI implement}
+An algorithm based on variational inference was implemented to approximate the posterior distribution. The objective was to minimize the difference between the true posterior $p(z|x)$ and the approximated posterior q(z), given the data $\mathcal{D} = \{x_i, y_i\}$. This was done by maximizing the ELBO using RLOO in a gradient descent (GD) algorithm utilizing an Adam optimizer.
+
+The RLOO uses multiple samples of $f(z)$ in each gradient estimate in order to reduce the variance of the estimator \citep{reinforce}. Here, $f(z)$ is defined as the difference between the logarithm of the joint probability of our latent variables and observed data $p(\mathcal{D},z)$ and the logarithm of the variational posterior $q(z)$. Using bayes theorem, $p(\mathcal{D},z)$ is simply equivalent to the product of the prior $p(z)$ and the likelihood $p(\mathcal{D}|z)$. 
+
+Consequently, the GD procedure is as follows. Firstly, the parameter vector $\bar{\theta}$ is initialized by decomposing the DTI estimate into an initial $D$ and $S0$ value. Parameters pertaining to the gamma distribution are found by treating $S0$ as a point average and thereby re-mapping it to the gamma distribution \citep{gamma_distribution}. The remaining parameters are found simply by using the Cholesky factorization of the initial $D$ tensor. Then, using an iterative scheme, samples of the current posterior, likelihood and prior are generated using their respective distributions. Using these samples, the gradient of the ELBO is computed w.r.t. theta. Using an Adam optimizer, the gradient estimate is refined and a GD-step executed, moving theta closer towards an optimum. The parameters for the optimizer were set in accordance with the suggestions by \cite{kingman_adam}. Running the variational inference method for 1000 iterations, using a batch sample size of 100 and a learning rate of 1e-5 yielded the results shown in figure \ref{fig:VI_results}. With these settings, the entire run took 89.22 seconds. 
+\begin{figure}[htbp!]
+    \centering
+    \includegraphics[width=0.9\textwidth]{images/results_vi.png}
+    \caption{The histograms shows samples on multiple metrics based on the estimated posterior distribution. The posterior distribution was estimated using variational inference. Note that the x-axies differ compared to the other implementations. This is due to the method yielding comparably divergent results.}
+    \label{fig:VI_results}
+\end{figure}

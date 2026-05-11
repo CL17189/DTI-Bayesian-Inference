@@ -1,0 +1,83 @@
+\section{Methodology}
+%% Metropolis-Hastings
+The MCMC method \textbf{Metropolis-Hastings algorithm} enables sampling from complex posterior distributions where for instance direct sampling is infeasible, by %constructing a Markov chain that eventually converges to the target distribution. \cite{mathworks_mh} It
+iteratively generating proposal samples from probability distributions which are accepted with some probability $\alpha$. In this project, the MH algorithm is applied to the Bayesian diffusion tensor model, using a factorized, non-symmetric proposal distribution
+\begin{equation}\label{Eq: MH proposal}
+    q(z'|z) = q(S_0'| S_0) q( D'| D)
+\end{equation}
+where %baseline signal- and diffusion tensor proposals are drawn from the Gamma and Wishart distributions respetively as,
+$q(S_0'| S_0) = \Gamma (\gamma^{-2}, \gamma^2 S_0)$ and $q(D'| D) = \mathcal{W}(D'|D)$ \citep{project_instructions}. As the proposal distribution is asymmetric, the proposed state $z'$ is accepted with probability $\alpha$ as,
+\begin{equation}\label{Eq: MH acceptance probability}
+    \alpha = \min(1,r) = \min{\bigg(1, \frac{p(z'|y)}{p(z|y)} \cdot \frac{q(z|z')}{q(z'|z)} \bigg)} = \min \bigg(1, \frac{p(y|z')p(z')}{p(y|z)p(z)} \cdot \frac{q(z|z')}{q(z'|z)} \bigg)
+\end{equation}
+according to \cite{CourseBook}, where $y$ is the observed diffusion data, $p(z|y)$ is the current posterior and $p(z'|y)$ is the proposed posterior. When sampling in the log-domain, $\log(r)$ is computed as
+\begin{equation}\label{Eq: log(r)}
+    \log(r) = \log \big(p(z'|y)\big) - \log \big(p(z|y)\big) + \log \big(q(z|z')\big) - \log \big(q(z'|z)\big)
+\end{equation}
+
+
+%% Importance Sampling
+\textbf{Importance sampling} is a Monte Carlo method for approximating expectations under a target distribution $p(x)$ by drawing samples from a different proposal distribution $q(x)$. The key identity is
+\begin{equation}
+    \mathbb{E}_p[f(x)]
+    = \int f(x)\,\frac{p(x)}{q(x)}\,q(x)\,dx
+    \approx \frac{1}{N} \sum_{i=1}^N w_i f(x_i),
+    \quad
+    w_i = \frac{p(x_i)}{q(x_i)}.
+\end{equation}
+In this project the target distribution $p(x)$ corresponds to the posterior, proportional to the prior times the likelihood, and $f(x)$ corresponds to functions of interest. \citep{CourseBook}
+
+
+The proposal distribution \( q(x) \) was chosen as a product of the baseline signal \( S_0 \) and the diffusion tensor \( D \):
+\[
+q(x) = q(S_0)\,q(D),
+\]
+where \( q(S_0) \) is a Gamma distribution and \( q(D) \) is a Wishart distribution.
+
+
+%% Variational Inference
+\textbf{Variational inference} aims to approximate the posterior distribution by presuming it factorizes to some tractable distributions \citep{sjölund_VI}. In this paper we assume a gamma and Wishart factorization. The distributions are reparametrized to ensure that they remain well behaved, as shown below.
+\[
+\begin{array}{ccc}
+\begin{aligned}
+&q(z) = q(S_0) q(D) \\
+&q(S_0) = \Gamma(\alpha, \beta) \\
+&q(D) = \mathcal{W}(D, v)
+\end{aligned}
+&
+\quad\quad
+\begin{aligned}
+\alpha &= e^{\theta_1} \\
+\beta  &= e^{\theta_2} \\
+v      &= e^{\theta_9} + 2
+\end{aligned}
+&
+\quad\quad
+L =
+\begin{pmatrix}
+e^{\theta_3}&0&0\\
+\theta_4&e^{\theta_5}&0\\
+\theta_6&\theta_7&e^{\theta_8}
+\end{pmatrix}
+\end{array}
+\]
+Gradient descent with REINFORCE leave-one-out is used to fit the parameters to the data. The descent is defined by maximizing the difference to the true posterior, equivalent to maximizing \textit{the evidence lower bound} (ELBO). According to \cite{project_instructions}, the corresponding estimator for the REINFORCE algorithm is therefore
+\begin{equation}
+\nabla_\theta \mathbb{E}_{q_\theta}[f(z)]
+\approx \frac{1}{K} \sum_{k=1}^{K}
+\left( f(z_k) - \frac{1}{K-1} \sum_{ j\neq k}^{K} f(z_j) \right)
+\nabla_\theta \log q_\theta(z_k),
+\label{eq:RLOO}
+\end{equation}
+%% Laplace Approximation
+\textbf{Laplace approximation} is a deterministic method for approximating a complex posterior distribution \( p(x) \) with a Gaussian distribution centered at its mode. The method relies on a second-order Taylor expansion of the logarithm of the unnormalized posterior around the maximum a posteriori estimate \( x^\ast \):
+\begin{equation}
+\log p(x) \approx \log p(x^\ast)
+- \tfrac{1}{2}(x - x^\ast)^\top H (x - x^\ast),
+\end{equation}
+where \( H = -\nabla^2 \log p(x) \big|_{x = x^\ast} \) is the Hessian matrix of the negative log-posterior evaluated at the mode.  
+Exponentiating both sides gives a Gaussian approximation:
+\[
+p(x) \approx \mathcal{N}(x^\ast, H^{-1}).
+\]
+In this project, the Laplace approximation was used to approximate the posterior distribution of the diffusion model parameters, enabling efficient estimation of expectations without the need for stochastic sampling.

@@ -1,0 +1,63 @@
+\section{Laplace approximation}
+\subsection{Methodology}
+Laplace approximation is a deterministic method for approximating a complex posterior distribution \( p(x) \) with a Gaussian distribution centered at its mode. The method relies on a second-order Taylor expansion of the logarithm of the unnormalized posterior around the maximum a posteriori estimate \( x^\ast \):
+\begin{equation}
+\log p(x) \approx \log p(x^\ast)
+- \tfrac{1}{2}(x - x^\ast)^\top H (x - x^\ast),
+\end{equation}
+where \( H = -\nabla^2 \log p(x) \big|_{x = x^\ast} \) is the Hessian matrix of the negative log-posterior evaluated at the mode.  
+Exponentiating both sides gives a Gaussian approximation:
+\[
+p(x) \approx \mathcal{N}(x^\ast, H^{-1}).
+\]
+In this project, the Laplace approximation was used to approximate the posterior distribution of the diffusion model parameters, enabling efficient estimation of expectations without the need for stochastic sampling.
+
+\subsection{Implementation \& Results}
+The Laplace approximation algorithm was implemented in the function \texttt{laplace\_ approximation()}, which approximates the posterior distribution in the reparameterized $\theta$-space. The function begins by constructing the prior and likelihood objects, and initializes $\theta$ using Cholesky-decomposed parameters derived from the input estimates $(S_0, D)$. The parameter vector is defined as
+\begin{equation}
+    \theta = [\log S_0, \log L_{11}, L_{21}, \log L_{22}, L_{31}, L_{32}, \log L_{33}],
+    \label{eq:theta-param}
+\end{equation}
+where $L$ is the lower-triangular Cholesky factor of the diffusion tensor $D$.
+
+The negative log-posterior is computed by the helper function \texttt{\_neg\_log\_posterior\_theta()}, where we transform the posterior distribution of \( \theta \) into \( z \) with extra Jacobian determinant term:
+\begin{equation}
+    -\log p(\theta \mid y)
+    = -(\log p_{\text{prior}}(z \mid y) + \log p_{\text{likelihood}}(z \mid y) + \log J).
+    \label{eq:neglogpost}
+\end{equation}
+The Jacobian term corrects for the transformation from Cholesky parameters to the symmetric diffusion tensor space:
+\begin{equation}
+    \log J = \log(8) + \theta_0 + 4\theta_1 + 3\theta_3 + 2\theta_6.
+    \label{eq:jacobian}
+\end{equation}
+\begin{figure}
+  \centering
+  \includegraphics[width=0.9\textwidth]{images/results_laplace.png}
+  \caption{The histograms show the generated samples from the approximeted posterior distribution using Laplace approximation}
+  \label{F:Laplace}
+\end{figure}
+The maximum a posteriori estimate \( \theta \) is obtained by minimizing Eq.~\eqref{eq:neglogpost} using the L-BFGS-B optimization algorithm. And we do not need to compute gradients explicitly, as the optimizer approximates them numerically.   
+Around this optimum, the Hessian matrix \( H \) of the negative log-posterior is numerically approximated by central finite differences using the function \texttt{\_numeric\_hessian()}:
+\begin{equation}
+H_{ij} \approx 
+\frac{
+f(x + \varepsilon e_i + \varepsilon e_j)
+- f(x + \varepsilon e_i - \varepsilon e_j)
+- f(x - \varepsilon e_i + \varepsilon e_j)
++ f(x - \varepsilon e_i - \varepsilon e_j)
+}{4\varepsilon^2},
+\label{eq:hessian}
+\end{equation}
+where \( e_i \) and \( e_j \) denote the standard basis vectors, and \( \varepsilon \) is a small perturbation parameter controlling the finite-difference step size.
+The covariance of the Gaussian approximation is computed as
+\begin{equation}
+    \Sigma = (H + \lambda I)^{-1},
+    \label{eq:cov}
+\end{equation}
+where \( \lambda \) is a small regularization constant ensuring positive definiteness. Finally, the posterior distribution is approximated as a multivariate normal:
+\begin{equation}
+    p(\theta \mid y) \approx \mathcal{N}(\hat{\theta}, \Sigma),
+    \label{eq:laplace}
+\end{equation}
+represented by the class \texttt{mvn\_reparameterized}, which enables efficient sampling and log-density evaluation in the approximated posterior space. 

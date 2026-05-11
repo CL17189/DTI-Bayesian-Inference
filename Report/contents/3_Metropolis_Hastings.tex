@@ -1,0 +1,52 @@
+\section{The Metropolis-Hastings algorithm}
+\subsection{Methodology}
+The MCMC method Metropolis-Hastings algorithm enables sampling from complex posterior distributions where for instance direct sampling is infeasible, by %constructing a Markov chain that eventually converges to the target distribution. \cite{mathworks_mh} It
+iteratively generating proposal samples from probability distributions which are accepted with some probability $\alpha$. In this project, the MH algorithm is applied to the Bayesian diffusion tensor model, using a factorized, non-symmetric proposal distribution
+\begin{equation}\label{Eq: MH proposal}
+    q(z'|z) = q(S_0'| S_0) q( D'| D)
+\end{equation}
+where %baseline signal- and diffusion tensor proposals are drawn from the Gamma and Wishart distributions respetively as,
+$q(S_0'| S_0) = \Gamma (\gamma^{-2}, \gamma^2 S_0)$ and $q(D'| D) = \mathcal{W}(D'|D)$ \citep{project_instructions}. As the proposal distribution is asymmetric, the proposed state $z'$ is accepted with probability $\alpha$ as,
+\begin{equation}\label{Eq: MH acceptance probability}
+    \alpha = \min(1,r) = \min{\bigg(1, \frac{p(z'|y)}{p(z|y)} \cdot \frac{q(z|z')}{q(z'|z)} \bigg)} = \min \bigg(1, \frac{p(y|z')p(z')}{p(y|z)p(z)} \cdot \frac{q(z|z')}{q(z'|z)} \bigg)
+\end{equation}
+according to \cite{CourseBook}, where $y$ is the observed diffusion data, $p(z|y)$ is the current posterior and $p(z'|y)$ is the proposed posterior. When sampling in the log-domain, $\log(r)$ is computed as
+\begin{equation}\label{Eq: log(r)}
+    \log(r) = \log \big(p(z'|y)\big) - \log \big(p(z|y)\big) + \log \big(q(z|z')\big) - \log \big(q(z'|z)\big)
+\end{equation}
+%According to the instructions, 
+% The MCMC method Metropolis-Hastings algorithm enables sampling from complex posterior distributions where for instance direct sampling is infeasible, by constructing a Markov chain that eventually converges to the target distribution. \cite{mathworks_mh} It iteratively generates proposal samples from probability distributions which are accepted with some probability $\alpha$. 
+
+% In this project, the MH algoritm is applied to the Bayesian diffusion tensor model, using a factorized, non-symmetric proposal distribution
+% \begin{equation}\label{Eq: MH proposal}
+%     q(z'|z) = q(S_0'| S_0) q( D'| D)
+% \end{equation}
+% where baseline signal- and diffusion tensor proposals are drawn from the Gamma and Wishart distributions respetively as, $q(S_0'| S_0) = \Gamma (\gamma^{-2}, \gamma^2 S_0)$ and $q(D'| D) = \mathcal{W}(D'|D)$. \cite{project_instructions} As the proposal distribution is assymmetric, the proposed state $z'$ is accepted with probability $\alpha$ as,
+% \begin{equation}\label{Eq: MH acceptance probability}
+%     \alpha = \min(1,r) = \min{\bigg(1, \frac{p(z'|y)}{p(z|y)} \cdot \frac{q(z|z')}{q(z'|z)} \bigg)}
+% \end{equation}
+% according to \cite{CourseBook}, where $y$ is the observed diffusion data, $p(z|y)$ is the current posterior and $p(z'|y)$ is the proposed posterior. When sampling in the log-domain, $\log(r)$ is computed as \label{Eq: log(r)}
+% \begin{align}
+%     \log(r) &= \log \bigg(\frac{p(y|z')p(z')}{p(y|z)p(z)} \cdot \frac{q(z|z')}{q(z'|z)} \bigg) \nonumber \\ 
+%     &= \underbrace{\log \big(p(z'|y)\big)}_{\text{Proposed posterior}} - \underbrace{\log \big(p(z|y)\big)}_{\text{Current posterior}} + \underbrace{\log \big(q(z|z')\big) - \log \big(q(z'|z)\big)}_{\text{Proposal densities}}
+% \end{align}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Implementation \& Results}
+The basic structure of the code is taken from the general Metropolis-Hastings algorithm.\cite{mathworks_mh} Initial implementations revealed severe sensitivity to proposal parameters where uncareful choices lead to complete rejection. Therefore, the strategy for tuning the hyperparameters was developed with this in mind. The results of the MH algorithm implementation can be seen in Figure \ref{F: MH-results}.
+
+\begin{figure}[htbp!]
+  \centering
+  \includegraphics[width=0.8\textwidth]{images/results_mh.png}
+  \caption{The histograms show the generated samples from the approximeted posterior distribution using the Metropolis-Hastings algorithm.}
+  \label{F: MH-results}
+\end{figure}
+With the target acceptance rate of $\sim 50\%$, the limits $[0.45, 0.55]$ were set within which the hyperparameter tuning stopped. The acceptance rate was computed using the last $100$ samples. Initially, the adjustment factors of the hyperparameters were set too small to avoid aggressive oscillations when adjusting both hyperparameters simultaneously. However, this made the burn-in time very long. Using moderate factors in combination with alternating tuning of the parameters, it provided stable convergence without overshooting. 
+Alternating between tuning $\nu$ and $\gamma$ allowed for more controlled adjustments, preventing large simultaneous changes that could destabilize the sampling process. In addition, delayed hyperparameter tuning was introduced starting after 500 iterations, which further improved the performance of the algorithm.
+
+Correct scaling of the Wishart proposal distribution was essential. The initial approach used $\mathcal{W}(\nu, D)$ which produced matrices with mean $\nu D$, causing continuous rejects. Therefore, the following scaling was introduced, $\mathcal{W}(\nu, D/\nu)$ to properly center the proposals around the current $D$. 
+
+%Due to unsuitable selection of the hyperparameter $\nu$ and to lack of scaling, the proposals $D'$ drawn from the Wishart distribution were 100 times larger than the current $D$.
+
+
+%Core problem encounted during the implementation and testing, all proposals were rejected. After some debugging, the discovery was made that the current D given from the initialization had values in the order of $10^{-4}$ while all proposals was in the order of $10^{-2}$ to $10^{-1}$. The ix to this - better hyperparameter initialization and scaling of the wishart distribution. 

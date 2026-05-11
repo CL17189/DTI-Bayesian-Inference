@@ -1,0 +1,117 @@
+\section{Discussion}
+Inspecting the plotted histograms of the baseline signal $S_0$ in figures \ref{F: MH-results}, \ref{F: Imp_samp}, \ref{fig:VI_results} and \ref{F:Laplace} - it is noticeable that the Metropolis-Hastings (MH) and Laplace Approximation produces the most similar results. While inferring the posterior using importance sampling seems to generate samples in the correct domain, the distribution of the samples differ slightly from MH and Laplace. Additionally, the variational inference (VI) plots differ significantly from the other three methods, indicating that the method performed poorly on the data.
+
+\textbf{Uncertainty and credible intervals}.
+%%% Do the credible intervals reflect the true uncertainty?
+%MH - Added below Chen's section.
+%IS
+The credible intervals obtained from the Importance Sampling method do not accurately reflect the true uncertainty. Due to the low ESS and poor overlap between the proposal and the posterior, only a few samples dominate the estimate, leading to spiky histograms and artificially narrow credible intervals. Consequently, the resulting uncertainty estimates are unreliable.
+
+%VI
+The VI method yielded distributions with much larger variance in every metric. Especially deviant was the angle metric, which according to table \ref{tab:method_square} rose to 321.1 degrees. In addition, the weight of each distribution is comparatively misplaced. It is likely that the uncertainty does not reflect the uncertainty of the data. It rather reflects that the method has fitted the data poorly.
+
+%LA
+The credible intervals obtained by the Laplace approximation reflect the \emph{local} posterior uncertainty around the MAP. They are generally reliable when the posterior is unimodal and approximately Gaussian but full of uncertainty if the posterior is strongly skewed or multimodal as it will ignore global posterior structure.\cite{CourseBook} 
+
+In contrast, the credible intervals of the Metropolis-Hastings sampler reflect the \textit{global} posterior uncertainty, since samples are drawn from the true posterior distribution (in principle). When the chain is well-mixed and the effectve sample size is sufficient, these intervals provide an accurate representation of the uncertainty. However, if the chain has not converged or is poorly mixed, the intervals may be misleading. 
+\begin{table}[htbp!]
+\centering
+\small
+\renewcommand{\arraystretch}{1.2}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{cc}
+% --- Top row: MH and IS ---
+\begin{tabular}{lccc}
+\toprule
+\textbf{MH} & Mean & Var & 95\% CI \\
+\midrule
+$S_0$  & 336.5 & 77.6 & (319, 354) \\
+MD     & 0.0006 & $<10^{-4}$ & (0.0005, 0.0006) \\
+FA     & 0.866 & 0.0002 & (0.835, 0.894) \\
+Angle  & 1.28 & 0.44 & (0.25, 2.73) \\
+\bottomrule
+\end{tabular}
+&
+\begin{tabular}{lccc}
+\toprule
+\textbf{IS} & Mean & Var & 95\% CI \\
+\midrule
+$S_0$  & 336.8 & 66.0 & (321, 350) \\
+MD     & 0.0006 & $<10^{-4}$ & (0.0005, 0.0006) \\
+FA     & 0.864 & 0.0002 & (0.841, 0.892) \\
+Angle  & 1.32 & 0.46 & (0.25, 2.93) \\
+\bottomrule
+\end{tabular}
+\\[6pt]
+% --- Bottom row: VI and Laplace ---
+\begin{tabular}{lccc}
+%\toprule
+\textbf{VI} & Mean & Var & 95\% CI \\
+\midrule
+$S_0$  & 330.6 & 96.7 & (312, 350) \\
+MD     & 0.0019 & $<10^{-4}$ & (0.0004, 0.0050) \\
+FA     & 0.904 & 0.0068 & (0.706, 0.993) \\
+Angle  & 26.2 & 321.1 & (5.1, 78.0) \\
+\bottomrule
+\end{tabular}
+&
+\begin{tabular}{lccc}
+%\toprule
+\textbf{LA} & Mean & Var & 95\% CI \\
+\midrule
+$S_0$  & 339.0 & 77.2 & (322, 357) \\
+MD     & 0.0006 & $<10^{-4}$ & (0.0005, 0.0006) \\
+FA     & 0.860 & 0.0002 & (0.827, 0.887) \\
+Angle  & 1.30 & 0.46 & (0.22, 2.78) \\
+\bottomrule
+\end{tabular}
+\end{tabular}
+\caption{Posterior summary statistics for each inference method.
+Each cell shows the mean, variance, and 95\% credible interval for
+$S_0$, mean diffusivity (MD), fractional anisotropy (FA), and the angle.}
+\label{tab:method_square}
+\vspace{-16pt}
+\end{table}
+
+\textbf{Strengths and weaknesses}.
+%%% What are the strengths and weaknesses of each method?
+%MH
+A strength of the \text{Metropolis-Hastings} algorithm is that it will eventually converge to the target distribution, given enough iterations. However, for large problems or problems with slow convergence, it would require heavy computations for the model to produce credible results which is a weakness.
+
+%IS 
+A strength of the importance sampling (IS) method is its simplicity and computational efficiency. Samples are drawn independently from the proposal distribution, and no burn-in or thinning is required, making the method straightforward to apply when a good proposal is available. However, the method is highly sensitive to the quality of the proposal distribution. If the proposal is a poor match to the posterior, the weights will become highly imbalanced, resulting in weight degeneracy and unstable estimates. This is reflected in the results, where the ESS is less than 2.5 \% of the number of samples, indicating that only a small fraction of the samples contribute meaningfully. 
+%LA
+The main strength of the Laplace method lies in its computational efficiency. It requires only optimization of the log-posterior and the local covariance, without the need for extensive sampling. Its main weakness is that it assumes a Gaussian shape for the posterior, which can lead to underestimation of credible intervals and may fail to capture multimodal or strongly skewed posterior structures.
+
+%VI
+Similar to the Laplace approximation, the VI method makes an approximating assumption about the posterior distribution. Consequently, the method scales well, but is not certain to converge to the true posterior. Observing the results in figure \ref{fig:VI_results}, it becomes apparent that the fractional anisotropy and acute angle clearly diverges from the DTI point estimate. However, the solution is similar in regards to S0, even if slightly lower center-point than the other methods.  
+
+%%% How might they be improved?
+\textbf{Improvements}.
+%MH
+To improve the metropolis-hastings approch, one could implement more advanced proposals like adaptive Metropolis. Another approch is to use Metropolis-within-Gibbs to separate updates of $S_0$ and $D$ and thus reduce coupling issues.
+
+%IS
+Given the chosen proposal distribution, further tuning of IS is unlikely to produce a significant improvement. A more promising approach would be to use Sequential Monte Carlo (SMC). SMC improves upon plain IS by constructing a sequence of intermediate distributions that gradually transform the prior into the posterior, often by tempering the likelihood. At each step, the particle weights are updated and resampling is performed if the ESS drops below a threshold. By adapting the proposal distribution through this sequence rather than fixing it in advance, SMC can maintain a higher ESS and better approximate the posterior. This makes SMC a natural extension when simple IS struggles due to a poor proposal. \cite{CourseBook}
+
+%VI
+The VI method can likely be improved by choosing more well-suited distributions to the problem at hand. Since the solution will fail to converge correctly if the model distribution is insufficiently expressive, it becomes a balance betweeen reducing complexity and achieving a more accurate result. 
+
+%LA
+The approximation could be improved as the number of observed data points increases, the posterior tends to become more Gaussian due to the central limit theorem, making the Laplace approximation increasingly accurate.\cite{CourseBook} Automatic differentiation could also be employed to compute the Hessian more efficiently and accurately, enhancing both scalability and precision.
+
+%%% Consider scalability: in a real scan there may be ∼ 10^5 voxels. Could each method handle this?
+
+\textbf{Scalability}.
+%MH
+The current approach where MH is applied to one voxel would require enormous CPU-capacity. The runtime for one voxel (with $n\_samples = 10 000$) is approximately 2 minutes, meaning the runtime for the full dataset would be more than 64 years if running MH per-voxel. One could parallelize across voxels if many CPU cores are available, but the total compute would remain large.
+
+%IS
+
+Computationally, the Importance Sampling method could handle a real scan since it is relatively efficient. Without parallelization, a $10^5$ voxel would approxima take $ 0.7s 10^5 = 70 000s \approx 20h$ , which is not unreasonably long. Moreover, IS is extremely easy to parallelize, as each voxel can be processed independently. With parallel computation across multiple cores or nodes, the total runtime could be reduced drastically. However, given the poor quality of the results and the low effective sample size, IS would still not be a good practical choice for this application despite its computational advantages.
+
+%VI
+Compared to MH and IS, the sampling process for VI is much more computationally efficient. However, the method requires that the underlying model is fitted beforehand. Hence, the method allows efficient sampling, but is initially somewhat expensive to fit. Fitting the model as described in section \ref{VI implement} took 10.14 min, but the posterior sampling only 0.07 seconds.
+
+%LA
+In a real diffusion MRI scan with $\sim 10^5$ voxels, the Laplace approximation scales well (with $n\_samples = 10 000$,cost 4.17s) because each voxel can be processed independently, and the computational cost per voxel is acceptable (optimization + Hessian inversion). This allows parallelization across voxels.

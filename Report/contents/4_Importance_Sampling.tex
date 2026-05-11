@@ -1,0 +1,45 @@
+\section{Importance sampling}
+\subsection{Methodology}
+Importance sampling is a Monte Carlo method for approximating expectations under a target distribution $p(x)$ by drawing samples from a different proposal distribution $q(x)$. The key identity is
+\begin{equation}
+    \mathbb{E}_p[f(x)]
+    = \int f(x)\,\frac{p(x)}{q(x)}\,q(x)\,dx
+    \approx \frac{1}{N} \sum_{i=1}^N w_i f(x_i),
+    \quad
+    w_i = \frac{p(x_i)}{q(x_i)}.
+\end{equation}
+In this project the target distribution $p(x)$ corresponds to the posterior, proportional to the prior times the likelihood, and $f(x)$ corresponds to functions of interest. \citep{CourseBook}
+
+
+The proposal distribution \( q(x) \) was chosen as a product of the baseline signal \( S_0 \) and the diffusion tensor \( D \):
+\[
+q(x) = q(S_0)\,q(D),
+\]
+where \( q(S_0) \) is a Gamma distribution and \( q(D) \) is a Wishart distribution.
+
+
+\subsection{Implementation \& Results}
+The importance sampling algorithm was implemented in the function \texttt{importance$\_$sampling()}, where the proposal distribution was computed and sampled from. The algorithm samples \( N \) particles \( x_i = (S_0, D)_i \sim q(x) \), then computes log-densities for the prior, likelihood, and proposal. Furthermore, the log-weights are evaluated,
+\[
+\log w_i = \log p_{prior}(x_i) + \log p_{likelihood}(x_i) - \log q(x_i),
+\]
+and normalized. All calculations are performed in the log domain for numerical stability. The resulting weighted samples are then used to compute posterior expectations.
+
+
+To improve the quality of the proposal, the hyperparameters \(\gamma\) (Gamma distribution) and \(\nu\) (Wishart distribution) were tuned by a grid search. For each candidate pair, the effective sample size (ESS) was computed:
+\begin{equation}
+    \mathrm{ESS} = \frac{1}{\sum_{i=1}^N w_i^2}.
+    \label{eq:ESS}
+\end{equation}
+The hyperparameter pair yielding the largest ESS was selected. A higher ESS indicates a better match between the proposal and the target, reducing weight degeneracy and improving the stability of posterior estimates. A desirable ESS value should be close to the number of samples, since it is meant to measure how many independent samples the weighted sample is equivalent to. \cite{MC} The tuning intervals were manually chosen based on preliminary testing.
+
+
+The results of a fraction of the tuning are presented in Table \ref{T: ESS}, where the largest ESS value was computed to be 246.2 using the hyperparameters \(\gamma = 0.03\) and \(\nu = 90\). Without the tuning of the hyperparameters, the run of the IS method took 0.7s.
+
+
+\begin{figure}[htbp!]
+  \centering
+  \includegraphics[width=0.8\textwidth]{images/results_is.png}
+  \label{F: Imp_samp}
+  \caption{The histograms show the generated samples from the approximeted posterior distribution using the Importance Sampling approach.}
+\end{figure}

@@ -1,0 +1,19 @@
+\section{Preprocessing}
+Before any Bayesian inference method could be implemented, both the prior and likelihood needed to be defined for each unknown variable $z = \{S_0, \lambda, V\}$. Independent priors were assigned to each component, 
+\begin{align*}
+    S_0 &\sim \mathrm{Gamma}(\alpha_S, \theta_S),\\
+    \lambda &\sim \mathrm{Gamma}(\alpha_\lambda, \theta_\lambda),\\
+    V &\sim \mathrm{Uniform}(SO(3)).
+\end{align*}
+
+where the prior factorizes as
+\[
+p(z) = p(S_0)\,p(\lambda_1)\,p(\lambda_2)\,p(\lambda_3)\,p(V).
+\]
+
+To efficiently generate samples and evaluate the prior log-density, a class called \texttt{frozen$\_$prior} was implemented. This class contains two main methods. The first method, \texttt{.rvs()}, draws random samples for $S_0$, the eignevalues and the rotation matrix from their respective distribution. The second method, \texttt{.logpdf()}, computes the log prior density, $p(z)$ by summing the log-densities of the Gamma distributions for Gamma distributions fro $S_0$ and the eigenvalues. The contribution from the rotation matrix is constant, since ut follows a uniform distribution and can therefore be ignored in the log-density computation. 
+
+In  a similar manner, the likelihood was implemented with the class \texttt{frozen$\_$likelihood} which consists of one main method \texttt{.logpdf()}. It returns the log-likelihood of the observed diffusion-weighted signal, $y$, for the basesignal and diffusion matrix, $\mathrm{log } p(y| S_0, D)$. 
+
+These designs makes it easy to use the prior and the likelihood in different inference algorithms such as importance sampling, MCMC, or variational inference, since both sampling and log-density evaluation are required in these methods.
+

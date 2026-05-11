@@ -1,0 +1,29 @@
+\section{Appendix}
+\subsection{Metropolis-Hastings Traceplot}
+
+\begin{figure}[htbp!]
+  \centering
+  \includegraphics[width=\textwidth]{images/traceplot_mh.png}
+  \caption{Traceplot showing the evolution of the latent parameters, $S_0$ and $\lambda_i = \{\lambda_1, \lambda_2, \lambda_3\}$.}
+  \label{F: MH-traceplot}
+\end{figure}
+\begin{table}
+  \caption{ESS results of tuning the IS method}
+  \label{T: ESS}
+  \centering
+  \begin{tabular}{lll}
+    \toprule
+    $\gamma$     & $\nu$     & ESS \\
+    \midrule
+    0.02 & 80 & 92.5     \\
+    0.02 & 90 & 174.1      \\
+    0.02 & 100& 176.3  \\
+    0.03 & 80 & 52.1    \\
+    0.03 & 90 & 246.2      \\
+    0.03 & 100& 215  \\
+    0.04 & 80 & 78.3     \\
+    0.04 & 90 & 164.0      \\
+    0.04 & 100& 134.8  \\
+    \bottomrule
+  \end{tabular}
+\end{table}
